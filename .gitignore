@@ -1,0 +1,17 @@
+# Keep study data, native predictions, logs and caches out of source control.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/requirements.txt
+!/LICENSE
+!/CITATION.cff
+!/scripts/
+!/scripts/README.md
+!/scripts/**/
+!/scripts/**/*.py
+!/scripts/**/*.R
+!/scripts/**/*.sh
+!/scripts/step_02_hla_prediction/README.md
+!/tests/
+!/tests/test_public_code.py

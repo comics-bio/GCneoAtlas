@@ -1,0 +1,13 @@
+# Python analysis dependencies for Linux. Native predictors use separate environments.
+biopython
+duckdb
+gffutils
+numpy
+openpyxl
+pandas
+polars
+pyahocorasick
+pyarrow
+pyfaidx
+pysam
+scipy

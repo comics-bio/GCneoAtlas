@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the software and identify the release or commit you used."
+type: software
+title: "GC/GEJC antigen discovery and HLA-I prediction"
+authors:
+  - family-names: Huang
+    given-names: Junhao
+    affiliation: "The Sixth Affiliated Hospital, Sun Yat-sen University, Guangzhou, China"
+repository-code: "https://github.com/HuanghughzzZ/GCneoAtlas"
+license: MIT
+keywords:
+  - gastric cancer
+  - gastroesophageal junction cancer
+  - candidate antigens
+  - HLA class I
+  - alternative splicing
