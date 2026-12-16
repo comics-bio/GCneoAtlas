@@ -2,7 +2,7 @@
 
 **Shared candidate antigens in gastric and gastroesophageal junction cancers**
 
-[Browse the atlas](https://comics.med.sustech.edu.cn/GCneoAtlas/) · [Workflow](scripts/README.md) · [HLA-I prediction](scripts/step_02_hla_prediction/README.md) · [Citation](#citation) · [Contact](#contact) · [License](LICENSE)
+[Browse the atlas](https://comics.med.sustech.edu.cn/GCneoAtlas/) · [Workflow](scripts/README.md) · [HLA-I prediction](scripts/step_02_hla_prediction/README.md) · [Acknowledgments](#acknowledgments) · [Citation](#citation) · [Contact](#contact) · [License](LICENSE)
 
 GCneoAtlas links recurrent genomic and transcriptomic events to the peptide sequences they can encode. This repository accompanies the study *Landscape of shared candidate antigens from diverse molecular sources in gastric cancer*.
 
@@ -169,6 +169,30 @@ Junhao Huang and Shimin Shuai conceived and designed the study. Shimin Shuai, Ya
 **[The Computational Omics Lab (COmics Lab)](https://github.com/comics-bio)**
 
 Department of Human Cell Biology and Genetics, School of Medicine, Southern University of Science and Technology, Shenzhen, China. The laboratory is led by [Shimin Shuai](https://www.sustech.edu.cn/en/faculties/shiminshuai.html).
+
+## Acknowledgments
+
+### RNA splicing
+
+We thank Darwin W. Kwok, Nicholas O. Stevers, Iñaki Etxeberria, Hideho Okada and their colleagues for sharing the [Spatial Splicing-derived Neoantigen Identifier Pipeline (SSNIP)](https://github.com/dakwok/SSNIP/tree/113769802a789b14774cea057d6279d166f44510) alongside their 2025 *Nature* study, [*Tumour-wide RNA splicing aberrations generate actionable public neoantigens*](https://doi.org/10.1038/s41586-024-08552-0).
+
+We used the SSNIP code as a reference when developing the [GCneoAtlas neojunction workflow](scripts/step_01_discovery/source_03_neojunction/), particularly for identifying unannotated junctions, estimating local junction usage and selecting transcripts for sequence reconstruction. For the GC/GEJC cohorts, we compared each tumor with its matched adjacent tissue and assessed normal junction usage separately within each GTEx parent tissue.
+
+### HLA-I prediction
+
+We thank the following research teams for developing the tools used in our HLA-I analysis. Each tool links to its methods paper.
+
+| Tool | Research team | Contribution to GCneoAtlas |
+| --- | --- | --- |
+| [NetMHCpan](https://doi.org/10.3389/fimmu.2025.1616113) | Jonas Birkelund Nilsson, Jason Greenbaum, Bjoern Peters and Morten Nielsen | Lower of the EL and Neo percentile ranks for each peptide–allele pair |
+| [MHCflurry](https://doi.org/10.1016/j.cels.2020.06.010) | Timothy J. O’Donnell, Alex Rubinsteyn and Uri Laserson | Peptide–HLA binding affinity percentile |
+| [HLAthena](https://doi.org/10.1038/s41587-019-0322-9) | Siranush Sarkizova, Susan Klaeger, Phuong M. Le, Derin B. Keskin and colleagues | Allele-specific presentation ranks from the MSi model |
+| [MixMHCpred](https://doi.org/10.1186/s13073-025-01450-8) | Daniel M. Tadros, Julien Racle and David Gfeller | Peptide–HLA binding ranks used by PRIME |
+| [PRIME](https://doi.org/10.1016/j.cels.2022.12.002) | David Gfeller, Julien Schmidt, Giancarlo Croce, Alexandre Harari and colleagues | Predicted immunogenicity ranks |
+| [BigMHC](https://doi.org/10.1038/s42256-023-00694-6) | Benjamin Alexander Albert, Yunxiao Yang, Xiaoshan M. Shao, Rachel Karchin and colleagues | Separate scores for presentation (EL) and immunogenicity (IM) |
+| [DeepHLApan](https://doi.org/10.3389/fimmu.2019.02559) | Jingcheng Wu, Wenzhe Wang, Jiucheng Zhang, Shuqing Chen and colleagues | Peptide–HLA binding and immunogenicity scores |
+
+The [prediction guide](scripts/step_02_hla_prediction/README.md) describes the software versions, model resources and how we combined scores for each peptide–allele pair.
 
 ## Citation
 
