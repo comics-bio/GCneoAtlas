@@ -1,131 +1,183 @@
-# GC/GEJC antigen discovery and HLA-I prediction
+# GCneoAtlas
 
-GCneoAtlas contains the computational workflow for *Landscape of shared candidate antigens from diverse molecular sources in gastric cancer*. It covers gastric cancer and gastroesophageal junction cancer (GC/GEJC). The seven source workflows treat SNVs and indels together in the mutation branch.
+**Shared candidate antigens in gastric and gastroesophageal junction cancers**
 
-[Discovery](scripts/README.md) starts from processed molecular observations and produces an exact peptide list for each source. [HLA-I prediction](scripts/step_02_hla_prediction/README.md) can also run independently from a peptide list. Event recurrence is assessed before HLA prediction. A model score cannot establish natural presentation, allele restriction, T-cell recognition or clinical benefit.
+[Browse the atlas](https://comics.med.sustech.edu.cn/GCneoAtlas/) · [Workflow](scripts/README.md) · [HLA-I prediction](scripts/step_02_hla_prediction/README.md) · [Citation](#citation) · [License](LICENSE)
 
-## Authors and research team
+GCneoAtlas links recurrent genomic and transcriptomic events to the peptide sequences they can encode. This repository accompanies the study *Landscape of shared candidate antigens from diverse molecular sources in gastric cancer*.
 
-**Code and computational analysis** — Junhao Huang, The Sixth Affiliated Hospital, Sun Yat-sen University, Guangzhou, China.
+We first estimate the proportion of evaluable patients who carry each molecular event, independently of HLA genotype. We then reconstruct the coding sequences of recurrent events, identify candidate peptides and predict their presentation across 114 human leukocyte antigen class I (HLA-I) alleles.
 
-**Research group** — [Computational Omics Lab (COmics Lab)](https://comics.bio/), Department of Human Cell Biology and Genetics, School of Medicine, Southern University of Science and Technology (SUSTech), Shenzhen, China. [Shimin Shuai](https://www.sustech.edu.cn/en/faculties/shiminshuai.html) leads the laboratory.
+## Study design
 
-Junhao Huang and Shimin Shuai conceived and designed the study. Shimin Shuai, Yang Li and Zuli Yang supervised the study. The software credit identifies the computational author. The accompanying manuscript lists all study authors and contributions.
+Seven workflows cover eight molecular sources. Single-nucleotide variants (SNVs) and insertions or deletions (indels) share one workflow. Each row below links to the corresponding analysis entry point.
 
-## Citation and scope
+| Molecular source | Unit of analysis | Recurrence criterion |
+| --- | --- | --- |
+| [SNVs and indels](scripts/step_01_discovery/source_01_snv_indel/run_pipeline.py) | Protein hotspot group | Detected in both COSMIC v104 and cBioPortal, with a frequency ≥1% in at least one resource |
+| [Gene fusions](scripts/step_01_discovery/source_02_gene_fusion/run_pipeline.py) | Ordered partner genes and exact breakpoints | ≥1% of eligible patients after filtering against adjacent tissue |
+| [Neojunctions](scripts/step_01_discovery/source_03_neojunction/run_pipeline.py) | Unannotated splice junction assigned to a gene and strand | Tumor-selective usage in ≥10% of eligible pairs |
+| [Retained introns](scripts/step_01_discovery/source_04_intron_retention/run_pipeline.py) | Retained interval and flanking exon boundaries | ≥10% of registered pairs, with ≥3 positive patients and ≥30 pairs |
+| [Annotated splice junctions](scripts/step_01_discovery/source_05_annotated_splice_junction/run_pipeline.py) | Gene-specific junction matching two adjacent annotated exons | Tumor-selective usage in ≥10% of eligible pairs |
+| [RNA editing](scripts/step_01_discovery/source_06_rna_editing/run_pipeline.py) | Genomic site, substitution and transcript strand | Tumor-positive and adjacent-negative in ≥10% of pairs, with shared A-to-I sites advancing to peptide reconstruction |
+| [Tumor-associated isoforms](scripts/step_01_discovery/source_07_taa_isoform/run_pipeline.py) | Individual transcript isoform | Paired overexpression in ≥10% of patients and median tumor expression >10 TPM among positive pairs |
 
-Suggested software citation — Huang J. *GC/GEJC antigen discovery and HLA-I prediction* [computer software]. Please identify the exact release or commit used. Machine-readable metadata are available in [CITATION.cff](CITATION.cff). Cite the study, datasets and native prediction tools separately when reporting results.
+The mutation analysis uses separate denominators for COSMIC and cBioPortal. Each source workflow also evaluates transcript identity, coding potential, normal-tissue expression or alternative peptide origins as appropriate. Expression is measured in transcripts per million (TPM).
 
-This distribution includes discovery through S4 and the 114-allele prediction code. Study records, clinical identifiers, third-party software, reference databases, model weights, experimental protocols and figure-generation scripts are outside its scope. Access to the original analysis inputs is required to reproduce the study results.
+A patient with several peptide windows from one event contributes once to that event's carrier count. The same peptide can arise from several events. Neither event recurrence nor a predicted peptide–HLA interaction establishes endogenous presentation or T-cell recognition.
 
-## Step 1. Run discovery
+## Analysis workflow
 
-Use Linux and Python 3.11 or a compatible version. Install the analysis dependencies in an isolated environment. TAA also uses Rscript with `data.table` and `matrixStats`. Run Python without optimization so scientific checks remain active.
+| Stage | Analysis | Principal output |
+| --- | --- | --- |
+| S0 | Identify source events and quantify recurrence | Carrier evidence, eligible populations and frequencies |
+| S1 | Map events to transcripts | Transcript assignments and selection records |
+| S2 | Reconstruct coding sequences | Transcript-specific coding and protein sequences |
+| S3 | Generate candidate peptides | Peptide sequences, positions and links to source events |
+| S4 | Assess reference matches and normal-tissue evidence | Candidate membership, exclusion reasons and `peptides.txt` |
+| [HLA-I prediction](scripts/step_02_hla_prediction/predict.py) | Score each distinct peptide against the study panel | One row per peptide–allele pair, with native scores and derived labels |
+
+For RNA editing, S0 calls substitutions in paired samples and S1 applies the recurrence criterion. The [workflow map](scripts/README.md) describes each stage and maps the seven source directories to their data locations.
+
+## Installation and validation
+
+Run the commands from the repository root in an isolated Linux environment with Python 3.11. The tumor-associated isoform workflow also requires Rscript, `data.table` and `matrixStats`.
 
 ```bash
 python -m pip install -r requirements.txt
 python -B tests/test_public_code.py
 ```
 
-The tests use synthetic records and import each discovery stage in an isolated process. Native model calls in the interface test are simulated. Passing the tests confirms local interfaces and selected biological rules. Reproducing the cohort analysis and benchmarking native model execution require the study data and separate tool installations. The requirements file lists direct dependencies without pinning an exact historical environment.
+The test suite uses synthetic records to check selection rules, sequence orientation, peptide identity and score interpretation. It imports all 35 discovery stage entry points. The prediction interface tests simulate calls to the external models.
 
-### Tested environment
+<details>
+<summary>Tested software environment</summary>
 
-All 22 local tests passed on the following environment, including imports of all 35 source-stage entry points. These versions document the software checks for this distribution.
+All 22 tests passed on Linux with Python 3.11.15. The table records the environment used to test this code distribution. The [requirements file](requirements.txt) lists direct dependencies without version pins.
 
-Python 3.11.15 on Linux with Biopython 1.88, DuckDB 2.0.1, gffutils 0.14, NumPy 2.4.6, openpyxl 3.1.5, pandas 3.1.2, Polars 2.2.0, pyahocorasick 2.3.1, PyArrow 26.0.1, pyfaidx 0.9.4, pysam 0.24.1 and SciPy 1.17.1.
-
-### Discovery commands
-
-Choose the branch that matches your input. The commands are independent. Run them from the repository root in a private analysis workspace. Each `run_pipeline.py` sets its parameters in code, launches stages in separate processes and stops on failure. No external configuration file needs to be supplied. Reference genomes, input tables, transcript expression and licensed resources must be provided locally.
-
-| Analysis | Command |
+| Component | Tested versions |
 | --- | --- |
-| SNVs and indels from COSMIC v104 and expanded cBioPortal | `python -B scripts/step_01_discovery/source_01_snv_indel/run_pipeline.py` |
-| Gene fusions | `python -B scripts/step_01_discovery/source_02_gene_fusion/run_pipeline.py` |
-| Neojunctions | `python -B scripts/step_01_discovery/source_03_neojunction/run_pipeline.py` |
-| Retained introns | `python -B scripts/step_01_discovery/source_04_intron_retention/run_pipeline.py` |
-| Annotated splice junctions | `python -B scripts/step_01_discovery/source_05_annotated_splice_junction/run_pipeline.py` |
-| Paired RNA editing | `python -B scripts/step_01_discovery/source_06_rna_editing/run_pipeline.py` |
-| Tumour-associated transcript isoforms | `python -B scripts/step_01_discovery/source_07_taa_isoform/run_pipeline.py` |
+| Sequence and annotation processing | Biopython 1.88, gffutils 0.14, pyfaidx 0.9.4, pysam 0.24.1, pyahocorasick 2.3.1 |
+| Numerical analysis | NumPy 2.4.6, SciPy 1.17.1 |
+| Tables and storage | DuckDB 2.0.1, pandas 3.1.2, Polars 2.2.0, PyArrow 26.0.1, openpyxl 3.1.5 |
 
-S0 establishes source evidence and recurrence. S1 resolves transcript relationships, S2 reconstructs sequence context, S3 generates peptide occurrences and S4 applies source-specific reference and normal-tissue filters. In paired RNA editing, S0 calls paired RNA sites and S1 applies the recurrence gate.
+Keep Python assertions enabled. The tests do not require patient data or native prediction software. Reproduction of the study results requires the corresponding input data, references and tool installations.
 
-### Inputs
+</details>
 
-The [workflow map](scripts/README.md) links each source to its data directory. The default location for branch data is `02_publication_mainline/<branch>/01_input/`. External reference paths start at `/opt/gcneo/data`. See each script's parameter section for resource names. The package includes code only. Use the matching genome build and annotation for each source.
+## Running the analyses
 
-- **Mutations.** Use [one SNV/indel workflow](scripts/step_01_discovery/source_01_snv_indel/run_pipeline.py). [S0](scripts/step_01_discovery/source_01_snv_indel/s0_event_frequency/run_event_frequency.py) retains protein hotspot groups observed in both COSMIC v104 and expanded cBioPortal when at least one resource reaches 1% recurrence. Denominators remain resource-specific. [S2](scripts/step_01_discovery/source_01_snv_indel/s2_sequence_context/06_dual_resource_rules.py) retains distinct isoform effects and verifies the reviewed stop-loss and transcript annotation cases. See [mutation inputs](#mutation-inputs) below.
-- **Fusion.** S0 starts from processed `tumor_specific_fusion_event_master.tsv` files. Upstream preparation must retain high- or medium-confidence Arriba calls with at least three combined split reads and discordant pairs, and exclude calls observed in matched or study-pooled adjacent tissue. The public workflow computes ordered exact-breakpoint recurrence on those filtered calls. [Caller inputs](scripts/step_01_discovery/source_02_gene_fusion/s0_event_frequency/cohort_inputs.py) identify the event, junction, epitope and eligibility tables. Supply `data/processed/02_fusion_patient_mapping/<cohort_id>_sample_to_patient.tsv` with `sample_id` and `patient_id`. No historical patient mapping seal is required.
-- **Splicing and intron retention.** Use `data/paired_samples.tsv` with `study`, `patient_id`, `sample_id` and `sample_role` (Tumor or Normal). The two junction workflows also use `sj_path` and `rsem_gene_path` for STAR and RSEM. Junction S4 uses the standardized pairs written by its own S0. The expression matrix `data/tumor_transcript_tpm.tsv.gz` has columns `transcript_id`, `gene_id` and one `<patient_id>.Tumor_TPM` per tumor. Preserve transcript versions and zero TPM values. Use de-identified pair keys unique across the cohort. The matrix and sample table are analysis data. [Junction references](scripts/step_01_discovery/shared/junctions.py) include GENCODE v49, GTEx junction counts, tissue mapping and the contaminant reference. RI uses rMATS, the current S0 positive event map, the tumor matrix, GTEx transcript medians and the reference cDNA `03b_RI/01_input/uniprot_source_cdna/AK075134.embl`. RI can run independently of the TAA and neojunction outputs.
-- **Editing.** Use the processed REDItools2 pair table and coding, reference, mask and REDIportal inputs below `04_editing/01_input`. The [runner](scripts/step_01_discovery/source_06_rna_editing/run_pipeline.py) defaults to `rna376` and reads `manifests/paired_376.tsv`. Set `COHORT` to `discovery23` for the discovery subset with its paired and DNA manifests. Keep the cohorts separate. The analysis retains pair and coverage information needed to estimate recurrence.
-- **TAA.** Supply `rsem_samples.tsv` with exactly three tab-separated columns in order, `patientID`, `condition` and `file_path`. Use one Tumor and one Normal row per complete pair. Relative file paths resolve from the sample sheet. Include all eligible pairs, including those without candidates. The submitted sheet defines the denominator. Also provide `gtex_v11_transcript_tissue_tpm.tsv`, GENCODE v49 references, the transcript registry and reference proteomes. There is no separate patient list or filename-based identity reconstruction.
+### Discovery from molecular data
 
-### Normal-tissue expression data
+Choose one source from the [study design](#study-design) table and run its `run_pipeline.py`. The branches run independently. The following example starts from filtered fusion calls.
 
-Use the [study tissue definitions](scripts/step_01_discovery/shared/tissues.py) for the 30 measured GTEx v11 tissues in the TAA and retained-intron analyses. The broader tissue name vocabulary also contains aliases. Do not use all vocabulary entries as the measured panel.
+```bash
+python -B scripts/step_01_discovery/source_02_gene_fusion/run_pipeline.py
+```
 
-- The TAA long table requires the versioned ENST, one record per measured tissue, and `annotation_release` equal to `GTEx_V11_GENCODE_v47`. Use the [eight-column header and classification rules](scripts/step_01_discovery/source_07_taa_isoform/s0_event_frequency/04_gtex.py).
-- The RI expression matrix requires `transcript_id` and all 30 tissue columns in `GTEx_V11_All_Tissues_median_wide_form.csv`. Verify the v11 origin of this file before running the analysis. The column names alone cannot verify its provenance.
-- Junction background testing uses sample-level reads and a parent-tissue positive rate. Its denominator and thresholds are separate from the transcript TPM tables.
+The workflow writes a sorted list of distinct 8–11 amino acid sequences to `04_risk_annotation/peptides.txt`. The upstream tables retain every event, transcript and peptide occurrence needed to interpret the list.
 
-### Mutation inputs
+<details>
+<summary>Input files and reference resources by source</summary>
 
-Place the prepared inputs under `02_publication_mainline/01_SNV_INDEL/`. The [source preparation scripts](scripts/step_01_discovery/source_01_snv_indel/s0_event_frequency/source_preparation) document upstream data processing. Run the branch once with `python -B scripts/step_01_discovery/source_01_snv_indel/run_pipeline.py`.
+The workflows start from processed molecular data. This distribution covers candidate discovery and HLA-I prediction. Experimental assays, proteomic analyses and figure generation fall outside its scope. Supply inputs locally under `02_publication_mainline/<branch>/01_input/` unless a different path is specified below. External reference paths default to `/opt/gcneo/data`. Each runner defines its parameters in code.
 
-| Subdirectory | Required study data |
+#### SNVs and indels
+
+The [mutation workflow](scripts/step_01_discovery/source_01_snv_indel/run_pipeline.py) requires the following inputs relative to `02_publication_mainline/01_SNV_INDEL/`.
+
+| Directory | Files |
 | --- | --- |
 | `08_cbioportal_expansion/02_output/` | `06_cross_resource_annotation_frequencies.tsv` and `07_cross_resource_hotspot_groups.tsv` |
-| `08_cbioportal_expansion/01_input/` | `02_mutation_records.tsv.gz` and access to the original MAF files referenced by its source-file column |
+| `08_cbioportal_expansion/01_input/` | `02_mutation_records.tsv.gz` and the original mutation annotation format (MAF) files referenced in the table |
 | `05_cosmic_v104/01_input/` | `05_included_somatic_records.tsv.gz` |
-| `05_cosmic_v104/04_sequence_pipeline/00_event_frequency/` | `02_variant_protein_event_map.tsv` for previously reviewed transcript assignments |
+| `05_cosmic_v104/04_sequence_pipeline/00_event_frequency/` | `02_variant_protein_event_map.tsv` with reviewed transcript assignments |
 
-Use the HGNC table and paired GRCh38 and GRCh37-mapped GENCODE v49 resources named in [S0](scripts/step_01_discovery/source_01_snv_indel/s0_event_frequency/run_event_frequency.py). These data and the reviewed variant-to-transcript map are required for this study workflow. The final peptide list is `02_publication_mainline/01_SNV_INDEL/02_output/04_risk_annotation/peptides.txt`.
+The [source preparation scripts](scripts/step_01_discovery/source_01_snv_indel/s0_event_frequency/source_preparation) describe upstream processing. Match each variant to the GRCh38 or GRCh37-mapped GENCODE v49 resources and HGNC annotations specified in [S0](scripts/step_01_discovery/source_01_snv_indel/s0_event_frequency/run_event_frequency.py). [S2](scripts/step_01_discovery/source_01_snv_indel/s2_sequence_context/06_dual_resource_rules.py) retains distinct isoform effects and verifies the reviewed stop-loss and transcript assignments.
 
-### Computational resources
+#### Gene fusions
 
-Run one source at a time unless you have budgeted for simultaneous runs. The mutation, fusion and RI discovery drivers run their stages sequentially. The junction workflows use worker processes and DuckDB. Editing uses parallel workers for paired calls and protein matching. The TAA multi-core path uses R and matrix operations. See each branch runner for the active settings. The shared launcher limits nested Polars and numerical library threads.
+S0 reads prefiltered `tumor_specific_fusion_event_master.tsv` files. Before running S0, retain high- or medium-confidence Arriba calls supported by at least three split reads and discordant pairs combined. Exclude calls observed in matched or study-pooled adjacent tissue.
 
-RI S0 can use substantial memory for patient-by-event records. The predictor requests one row per unique peptide and allele and integrates the complete score grid. Plan memory for all 114 alleles. To preserve the study's ranking denominator, submit a complete source pool in one run.
+The [caller input definitions](scripts/step_01_discovery/source_02_gene_fusion/s0_event_frequency/cohort_inputs.py) identify the event, junction, epitope and eligibility tables. Supply `data/processed/02_fusion_patient_mapping/<cohort_id>_sample_to_patient.tsv` with `sample_id` and `patient_id`.
 
-### Outputs
+#### Splice junctions and retained introns
 
-Alongside the full S4 membership table, `04_risk_annotation/peptides.txt` contains sorted unique retained HLA-I sequences. Identical sequences can come from multiple events. The upstream membership and occurrence tables retain these links. Prediction does not determine membership.
+- `data/paired_samples.tsv` contains `study`, `patient_id`, `sample_id` and `sample_role` (`Tumor` or `Normal`). The junction workflows also use `sj_path` and `rsem_gene_path` for STAR and RSEM. S4 uses the pairs standardized in S0.
+- `data/tumor_transcript_tpm.tsv.gz` contains `transcript_id`, `gene_id` and one `<patient_id>.Tumor_TPM` column per tumor. Preserve transcript versions, zero measurements and unique de-identified patient keys.
+- The [junction references](scripts/step_01_discovery/shared/junctions.py) include GENCODE v49, GTEx junction counts, tissue annotations and a contaminant reference. The normal-tissue screen evaluates junction support by parent tissue.
+- Retained intron analysis uses rMATS counts, its own S0 carrier map, transcript expression and the reference cDNA `02_publication_mainline/03b_RI/01_input/uniprot_source_cdna/AK075134.embl`.
 
-| Workflow | Directory containing `04_risk_annotation` |
+#### RNA editing
+
+Place the REDItools2 tables, reference sequences, coding annotations, masks and REDIportal inputs under `02_publication_mainline/04_editing/01_input/`. The default `rna376` analysis uses `manifests/paired_376.tsv`. For the matched-DNA subset, set `COHORT` to `discovery23` in the [runner](scripts/step_01_discovery/source_06_rna_editing/run_pipeline.py) and supply `manifests/paired_discovery23.tsv` and `manifests/dna_discovery23.tsv`. The two cohorts have separate denominators and outputs.
+
+#### Tumor-associated isoforms
+
+Supply `rsem_samples.tsv` with three tab-separated columns in this order, `patientID`, `condition` and `file_path`. Include one `Tumor` and one `Normal` record for every eligible patient. Relative paths resolve from the sample sheet. The workflow also uses GENCODE v49 sequences, the transcript registry and reference proteomes.
+
+#### Normal-tissue transcript expression
+
+Both the isoform and retained intron workflows use the [30 measured GTEx v11 tissues](scripts/step_01_discovery/shared/tissues.py). Additional names in the tissue vocabulary represent aliases.
+
+- The isoform workflow reads `gtex_v11_transcript_tissue_tpm.tsv` with one record per transcript and tissue. Use the [eight-column schema](scripts/step_01_discovery/source_07_taa_isoform/s0_event_frequency/04_gtex.py), versioned ENST identifiers and `GTEx_V11_GENCODE_v47` in `annotation_release`.
+- The retained intron workflow reads `GTEx_V11_All_Tissues_median_wide_form.csv` with `transcript_id` and the 30 tissue columns. Check the file's original release information because the matrix does not encode its annotation version.
+
+</details>
+
+<details>
+<summary>Output directories and computational resources</summary>
+
+| Workflow | Directory containing `04_risk_annotation/` |
 | --- | --- |
-| Most branches | `02_publication_mainline/<branch>/02_output/` |
+| SNVs and indels, fusions, both junction workflows and tumor-associated isoforms | `02_publication_mainline/<branch>/02_output/` |
 | Retained introns | `02_publication_mainline/03b_RI/` |
-| Editing | `02_publication_mainline/04_editing/02_output/<cohort>/` |
+| RNA editing | `02_publication_mainline/04_editing/02_output/<cohort>/` |
 
-**Keep raw inputs read-only.** Some stages replace their previous outputs on rerun. Use dedicated output directories and keep logs, generated tables, sample paths and mapping files private. The repository excludes study records, raw results, model weights, laboratory design, plotting code and the previous branch-level HLA workflow.
+Stages run in sequence within each branch. The junction workflows use worker processes and DuckDB. RNA editing uses parallel workers for paired calls and protein matching. The multicore isoform analysis uses R matrix operations. Retained intron S0 can require substantial memory for patient–event records.
 
-## Step 2. Predict from sequences
+Use dedicated working directories because some stages replace previous outputs. Keep raw inputs read-only and store sample mappings, logs and intermediate tables in a private workspace.
 
-After installing the native tools, run the predictor from the repository root.
+</details>
+
+### Prediction from peptide sequences
+
+Install the [native predictors and model resources](scripts/step_02_hla_prediction/README.md) separately. Supply one uppercase sequence of 8–11 amino acids per line without a header. Alternatively, use the `peptides.txt` file from any completed discovery workflow.
 
 ```bash
 python -B scripts/step_02_hla_prediction/predict.py < peptides.txt
 ```
 
-Use the output from one discovery branch or supply one uppercase peptide per line, without a header. You can also pass a sequence directly in Python.
+The same predictor accepts sequences directly in Python.
 
 ```python
 from scripts.step_02_hla_prediction.predict import predict
 
-results = predict("ACDEFGHI")
+results = predict(["ACDEFGHI", "ACDEFGHL"], output="example_predictions")
 ```
 
-The example illustrates input syntax only. The predictor returns one row per exact sequence and HLA-I allele. It needs no patient identifiers, event labels, HLA typing, external panel, configuration files or scheduler. Read the [scoring and software notes](scripts/step_02_hla_prediction/README.md) before interpreting pool percentiles.
+The command-line workflow writes `predictions/peptide_hla_predictions.tsv.gz`. Each unique peptide contributes 114 rows. Leucine and isoleucine remain distinct. Tool-specific scores are missing where native coverage is unavailable.
 
-For example, after completing the Fusion workflow, run
+**Submit each complete source pool separately.** BigMHC EL and DeepHLApan binding percentiles depend on the other peptides of the same length scored against the same allele. Splitting or combining pools changes the denominator. [Scoring rules](scripts/step_02_hla_prediction/README.md) describe how binding or presentation support and immunogenicity predictions are combined for the same peptide–allele pair.
 
-```bash
-python -B scripts/step_02_hla_prediction/predict.py < 02_publication_mainline/02_fusion/02_output/04_risk_annotation/peptides.txt
-```
+## Authors and affiliations
 
-## License and third-party resources
+**Code and computational analysis** — Junhao Huang, The Sixth Affiliated Hospital, Sun Yat-sen University, Guangzhou, China.
 
-The [MIT License](LICENSE) applies to the original GCneoAtlas workflow code and accompanying documentation. Include the copyright and permission notices in all copies or substantial portions of this software.
+Junhao Huang and Shimin Shuai conceived and designed the study. Shimin Shuai, Yang Li and Zuli Yang supervised the research.
 
-Each database, predictor and model is subject to its own terms. Obtain applicable access and licenses independently. Consult the providers for [NetMHCpan](https://services.healthtech.dtu.dk/services/NetMHCpan-4.2/), [PRIME](https://github.com/GfellerLab/PRIME), [MixMHCpred](https://github.com/GfellerLab/MixMHCpred) and [BigMHC](https://github.com/KarchinLab/bigmhc/blob/master/LICENSE) before commercial use. The workflow license grants no rights to third-party data or software.
+**[The Computational Omics Lab (COmics Lab)](https://github.com/comics-bio)**
+
+Department of Human Cell Biology and Genetics, School of Medicine, Southern University of Science and Technology, Shenzhen, China. The laboratory is led by [Shimin Shuai](https://www.sustech.edu.cn/en/faculties/shiminshuai.html).
+
+## Citation
+
+Huang J. *GC/GEJC antigen discovery and HLA-I prediction* [computer software]. GCneoAtlas.
+
+Please identify the release or commit used in your analysis. [CITATION.cff](CITATION.cff) provides the software citation metadata. Cite the accompanying study, datasets and prediction tools separately when reporting results.
+
+## License
+
+The [MIT License](LICENSE) applies to the original workflow code and documentation. Include the copyright and permission notices when redistributing copies or substantial portions of the software.
+
+The repository excludes patient records, licensed datasets, third-party software and model weights. Obtain these resources under their respective terms. In particular, consult the conditions for [NetMHCpan](https://services.healthtech.dtu.dk/services/NetMHCpan-4.2/), [PRIME](https://github.com/GfellerLab/PRIME), [MixMHCpred](https://github.com/GfellerLab/MixMHCpred) and [BigMHC](https://github.com/KarchinLab/bigmhc/blob/master/LICENSE) before commercial use.
