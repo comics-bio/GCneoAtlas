@@ -174,7 +174,7 @@ Department of Human Cell Biology and Genetics, School of Medicine, Southern Univ
 
 If you use GCneoAtlas in your research, please cite the accompanying article.
 
-Huang J, Cheng L, Chen X, Zhang B, Xiao R, Zhao M, Gong Y, Yang Z, Li Y, Shuai S. **Landscape of shared candidate antigens from diverse molecular sources in gastric cancer.** Manuscript, 2026.
+Huang J, Cheng L, Chen X, et al. Landscape of shared candidate antigens from diverse molecular sources in gastric cancer. Unpublished manuscript, 2026.
 
 ## Contact
 
