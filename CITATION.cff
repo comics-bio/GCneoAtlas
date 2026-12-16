@@ -6,7 +6,7 @@ authors:
   - family-names: Huang
     given-names: Junhao
     affiliation: "The Sixth Affiliated Hospital, Sun Yat-sen University, Guangzhou, China"
-repository-code: "https://github.com/HuanghughzzZ/GCneoAtlas"
+repository-code: "https://github.com/comics-bio/GCneoAtlas"
 license: MIT
 preferred-citation:
   type: unpublished
