@@ -2,7 +2,7 @@
 
 **Shared candidate antigens in gastric and gastroesophageal junction cancers**
 
-[Browse the atlas](https://comics.med.sustech.edu.cn/GCneoAtlas/) · [Workflow](scripts/README.md) · [HLA-I prediction](scripts/step_02_hla_prediction/README.md) · [Citation](#citation) · [License](LICENSE)
+[Browse the atlas](https://comics.med.sustech.edu.cn/GCneoAtlas/) · [Workflow](scripts/README.md) · [HLA-I prediction](scripts/step_02_hla_prediction/README.md) · [Citation](#citation) · [Contact](#contact) · [License](LICENSE)
 
 GCneoAtlas links recurrent genomic and transcriptomic events to the peptide sequences they can encode. This repository accompanies the study *Landscape of shared candidate antigens from diverse molecular sources in gastric cancer*.
 
@@ -172,9 +172,13 @@ Department of Human Cell Biology and Genetics, School of Medicine, Southern Univ
 
 ## Citation
 
-Huang J. *GC/GEJC antigen discovery and HLA-I prediction* [computer software]. GCneoAtlas.
+If you use GCneoAtlas in your research, please cite the accompanying article.
 
-Please identify the release or commit used in your analysis. [CITATION.cff](CITATION.cff) provides the software citation metadata. Cite the accompanying study, datasets and prediction tools separately when reporting results.
+Huang J, Cheng L, Chen X, Zhang B, Xiao R, Zhao M, Gong Y, Yang Z, Li Y, Shuai S. **Landscape of shared candidate antigens from diverse molecular sources in gastric cancer.** Manuscript, 2026.
+
+## Contact
+
+For questions about GCneoAtlas or the analyses described in the manuscript, contact Junhao Huang at <huangjh93@mail2.sysu.edu.cn>.
 
 ## License
 
